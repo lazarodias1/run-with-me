@@ -1,0 +1,163 @@
+run-with-me.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Run with me?</title>
+<style>
+  :root {
+    --bg: #f7f7fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --accent: #2563eb;
+    --accent-2: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    background: radial-gradient(1000px 500px at 80% -10%, #dbeafe 0, transparent 60%), var(--bg);
+    color: var(--text); height: 100dvh; display: grid; place-items: center;
+  }
+  .card {
+    width: min(680px, 92vw);
+    background: var(--card);
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(31,41,55,.15);
+    padding: 28px 28px 34px;
+    text-align: center;
+  }
+  h1 { margin: 10px 0 8px; font-size: clamp(1.6rem, 2.5vw, 2rem); }
+  p { margin: 0 0 22px; opacity: .85; }
+  .stage {
+    position: relative; height: 260px; border-radius: 18px;
+    background: linear-gradient(180deg, #ffffff, #f4f7ff);
+    border: 1px solid #eef2ff;
+    overflow: hidden;
+  }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; font-weight: 600;
+    padding: 14px 22px; border-radius: 999px; transition: transform .08s ease;
+    box-shadow: 0 8px 20px rgba(37,99,235,.15);
+  }
+  .btn:active { transform: translateY(1px) scale(.99); }
+  .btn-yes { background: var(--accent); color: #fff; }
+  .btn-yes:hover { filter: brightness(1.05); }
+  .btn-no {
+    background: #fff; color: var(--text);
+    border: 2px solid #e5e7eb; position: absolute;
+    left: 50%; top: 55%; transform: translate(-50%,-50%);
+    will-change: left, top, transform;
+  }
+  .footer-note { margin-top: 16px; font-size: .9rem; opacity: .7; }
+  /* simple confetti dots */
+  .confetti {
+    position: fixed; inset: 0; pointer-events: none;
+  }
+  .dot {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    animation: fall 1200ms linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(120vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="card" role="dialog" aria-labelledby="title">
+    <h1 id="title">Will you go running with me? 🏃‍♂️💙</h1>
+    <p>One button is honest. The other one… is a little shy.</p>
+
+    <div class="stage" id="stage" aria-live="polite">
+      <div style="position:absolute; inset:0; display:grid; place-items:center;">
+        <button class="btn btn-yes" id="yesBtn" aria-label="Yes, let's run!">
+          Yes, let's do it!
+        </button>
+      </div>
+      <button class="btn btn-no" id="noBtn" aria-label="No">No</button>
+    </div>
+
+    <div class="footer-note">Tip: try catching the “No” on desktop or mobile 👀</div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const noBtn = document.getElementById('noBtn');
+  const yesBtn = document.getElementById('yesBtn');
+  const confetti = document.getElementById('confetti');
+
+  // Keep the "No" button inside the stage bounds
+  function moveNoButton(avoidX, avoidY) {
+    const s = stage.getBoundingClientRect();
+    const b = noBtn.getBoundingClientRect();
+    const padding = 10;
+
+    // Compute a random position within the stage
+    const maxLeft = s.width - b.width - padding;
+    const maxTop  = s.height - b.height - padding;
+
+    // Bias away from the cursor if provided
+    let left = Math.random() * maxLeft + padding;
+    let top  = Math.random() * maxTop + padding;
+
+    if (avoidX !== undefined && avoidY !== undefined) {
+      // If new spot is too close to the pointer, flip to the opposite quadrant
+      const centerX = b.width / 2;
+      const centerY = b.height / 2;
+      const relX = avoidX - s.left;
+      const relY = avoidY - s.top;
+      const tooClose = (x, y) => Math.hypot(x - relX, y - relY) < 140;
+
+      if (tooClose(left + centerX, top + centerY)) {
+        left = maxLeft - left;
+        top  = maxTop - top;
+      }
+    }
+
+    noBtn.style.left = `${left + b.width/2}px`;
+    noBtn.style.top  = `${top + b.height/2}px`;
+    noBtn.style.transform = 'translate(-50%,-50%)';
+  }
+
+  // Runaway logic: move when the pointer gets near or on touch
+  function shoo(e) {
+    const point = ('touches' in e) ? e.touches[0] : e;
+    moveNoButton(point.clientX, point.clientY);
+  }
+
+  noBtn.addEventListener('mouseenter', shoo);
+  noBtn.addEventListener('mouseover', shoo);
+  noBtn.addEventListener('mousedown', shoo);
+  noBtn.addEventListener('touchstart', shoo, {passive: true});
+
+  // Celebrate on "Yes"
+  yesBtn.addEventListener('click', () => {
+    celebrate();
+    yesBtn.textContent = "Yaaay! Let's go! 🎉";
+  });
+
+  // Simple confetti
+  function celebrate() {
+    const colors = ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899'];
+    for (let i = 0; i < 120; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot';
+      d.style.background = colors[Math.floor(Math.random()*colors.length)];
+      d.style.left = Math.random()*100 + 'vw';
+      d.style.top = -10 - Math.random()*40 + 'px';
+      d.style.transform = `translateY(0) rotate(${Math.random()*360}deg)`;
+      d.style.animationDuration = (900 + Math.random()*900) + 'ms';
+      confetti.appendChild(d);
+      setTimeout(() => d.remove(), 1400);
+    }
+  }
+
+  // Make sure "No" starts somewhere sensible once layout is ready
+  window.addEventListener('load', () => moveNoButton());
+  window.addEventListener('resize', () => moveNoButton());
+</script>
+</body>
+</html>
